@@ -133,11 +133,17 @@ Den gjentas ikke her. I stedet går vi grundig gjennom én modell, viser N:M-rel
 
 ### 5.1 Grundig gjennomgang av CRUD-operasjoner
 
-**Valgt domenemodell:** `StudyQuestion` med svaralternativer (`AnswerOption`), laget i [#22](https://github.com/dev-fast-lane/LearnToDevDumbedDown/issues/22). Til slutt viser vi N:M-relasjonen mellom `Job` og `School` fra [#23](https://github.com/dev-fast-lane/LearnToDevDumbedDown/issues/23).
+**Valgt domenemodell:** spørsmål med svaralternativer. I underapplikasjon 2 heter den `StudyQuestion` med `AnswerOption`, laget i [#22](https://github.com/dev-fast-lane/LearnToDevDumbedDown/issues/22). Til slutt viser vi N:M-relasjonen mellom `Job` og `School` fra [#23](https://github.com/dev-fast-lane/LearnToDevDumbedDown/issues/23).
 
 #### 5.1.1 Underapplikasjon 1: MVC
 
-Prosjektet har ingen egen MVC-applikasjon. Den opprinnelige MVC-delen ble gjort om til et rent Web API i [#37](https://github.com/dev-fast-lane/LearnToDevDumbedDown/issues/37), og alle skjermene ligger i React-appen. Derfor beskrives bare API og SPA nedenfor.
+Underapplikasjon 1 ligger i et eget repo, `fast-lane-mvc` (prosjektet `src/FastLane.Web`). Den er tynnere enn underapplikasjon 2. Gruppa leste først oppgaven som MVP i stedet for MVC, og gikk sent over til en MVC-arkitektur (se 9.1). Derfor har MVC-appen ikke full CRUD for spørsmål. Der heter modellen `Question`, med svaralternativene som en liste og `CorrectIndex` for riktig svar.
+
+**Create.** Det finnes ikke noe skjema for å opprette spørsmål. `QuestionSeeder` leser dem fra JSON-filer i `Data/Seed/Questions` ved oppstart. Det eneste spilleren oppretter, er et svar. Skjemaet poster til `GameController.Answer`, som har `[ValidateAntiForgeryToken]` og sjekker `ModelState.IsValid` på `AnswerInputModel`. Ugyldige data gir 400. Er svaret gyldig, lagres en `Submission`, og controlleren sender en redirect til `Result` (Post/Redirect/Get), så en oppdatering i nettleseren ikke sender svaret på nytt.
+
+**Read.** `GameController.Building` trekker et tilfeldig spørsmål på serveren og lager en `QuestionViewModel` uten riktig svar og forklaring, så fasiten aldri havner i HTML-en. Razor bygger siden på serveren. `Result` viser etterpå svaret, fasiten og forklaringen med `AnswerResultViewModel`.
+
+**Update og Delete** finnes ikke i MVC-appen. Full CRUD for spørsmål finnes i underapplikasjon 2.
 
 #### 5.1.2 Underapplikasjon 2: API og SPA
 
@@ -153,13 +159,13 @@ Alle spørsmålsendepunktene ligger i `QuestionsController`. `[Authorize(Roles =
 
 **Opprett, steg for steg.** Admin fyller ut `QuestionForm` på `/admin/questions`. Før noe sendes, sjekker `handleSubmit` de samme reglene som serveren: skole valgt, tekst og forklaring fylt ut, og nøyaktig ett riktig svar. Skjemaet sender så en `SaveQuestionDto` med `createQuestion` i `questionService.ts`, som går gjennom `apiClient`, og innloggingscookien følger med. På serveren validerer `[ApiController]` attributtene på DTO-en (lengder, 2–4 svaralternativer). Deretter kjører den `Validate`, som kaller `StudyQuestionValidator` for regelen om ett riktig svar. Controlleren sjekker også at skolen finnes. En ukjent `SchoolId` legges i `ModelState`, så klienten får 400 i samme format som de andre valideringsfeilene i stedet for 500 fra fremmednøkkelen. Er alt gyldig, gjør `QuestionMapper` DTO-en om til en modell, repositoryet lagrer den, og spørsmålet hentes på nytt så skolenavnet er med i svaret (201). Feiler valideringen, gjør `fieldErrorsFrom` om feltnavnene, og hver feil vises ved feltet sitt. Ved suksess hentes listen på nytt.
 
-**Les, oppdater og slett** følger samme mønster. Listen kan søkes på tekst og filtreres på skole ([#25](https://github.com/dev-fast-lane/LearnToDevDumbedDown/issues/25)). `StudyQuestionRepository.UpdateAsync` erstatter alle svaralternativene, så admin kan legge til, fjerne og endre dem i én lagring. Før sletting må admin bekrefte i en dialog.
+**Les, oppdater og slett** følger samme mønster. Listen kan søkes på tekst og filtreres på skole ([#25](https://github.com/dev-fast-lane/LearnToDevDumbedDown/issues/25)). Filtreringen skjer på serveren: `StudyQuestionRepository.SearchAsync` bygger spørringen, så databasen gjør jobben. `StudyQuestionRepository.UpdateAsync` erstatter alle svaralternativene, så admin kan legge til, fjerne og endre dem i én lagring. Før sletting må admin bekrefte i en dialog.
 
 **N:M i praksis: skolekrav på jobber.** `Job` og `School` er koblet gjennom koblingstabellen `JobRequirement`, med sammensatt nøkkel (`JobId`, `SchoolId`). I `AdminJobsPage` krysser admin av skolene jobben krever, og skjemaet sender bare en liste med `requiredSchoolIds`. `JobsController` sjekker at alle id-ene finnes, fjerner duplikater og lager én `JobRequirement` per skole. Ved oppdatering erstatter `JobRepository.UpdateAsync` hele kravlisten. `JobDto` sender skolene tilbake med navn, så tabellen kan vise for eksempel «Krever: Backend, Database». Den samme relasjonen brukes av `JobService` for å avgjøre om en jobb er åpen eller låst for spilleren.
 
 ### 5.2 Arbeidsflytdiagram: Hvordan ulike brukerroller bruker applikasjonen
 
-**Spiller.** Spilleren går mellom skolene og jobbene. Det viktigste beslutningspunktet er om eksamen er bestått, fordi det avgjør hvilke jobber som blir åpne. Å ta og si opp jobb kommer med [#31](https://github.com/dev-fast-lane/LearnToDevDumbedDown/issues/31). Den delen av diagrammet viser flyten slik den er planlagt.
+**Spiller.** Spilleren går mellom skolene og jobbene. Det viktigste beslutningspunktet er om eksamen er bestått, fordi det avgjør hvilke jobber som blir åpne. Spilleren kan ta en åpen jobb og si den opp igjen ([#31](https://github.com/dev-fast-lane/LearnToDevDumbedDown/issues/31)). Rollene i dette avsnittet gjelder underapplikasjon 2. MVC-appen har ingen innlogging i spillet, og alle spiller som samme standardspiller.
 
 ```mermaid
 flowchart TD
@@ -238,7 +244,7 @@ Arbeidet ble dokumentert fortløpende i [KI-loggen](KI-logg.md). Der beskriver v
 
 Et eksempel er `AuthController` og Identity-seedingen. Claude forklarte DTO-er, cookie-innstillinger, roller og forskjellen på statuskodene 401 og 403. Forslagene ble tilpasset underveis, blant annet ved å bruke rollen `Player`, som var gruppas eget valg. Vi testet endepunktene i Swagger og med `curl`, og kontrollerte registrering, innlogging, feil passord, låst konto og tilgang som admin eller spiller. `dotnet build` og `dotnet test` ga henholdsvis 0 advarsler og 22 av 22 beståtte tester.
 
-Et annet eksempel er `JobEligibilityService`. Claude foreslo interface, service, logging og tester, men gjennomgangen avdekket at reglene måtte presiseres. Vi endret blant annet skoleregelen slik at alle skolekrav måtte være oppfylt, og forkastet en endring fra `>` til `>=` da testene viste feil oppførsel. Etter code review ble løsningen utvidet med flere tester og repository-metoder. Sluttresultatet ble kontrollert med bygging og 35 av 35 beståtte tester.
+Et annet eksempel er `JobEligibilityService` (etter forenklingen i ADR 7 heter den `JobService`). Claude foreslo interface, service, logging og tester, men gjennomgangen avdekket at reglene måtte presiseres. Vi endret blant annet skoleregelen slik at alle skolekrav måtte være oppfylt, og forkastet en endring fra `>` til `>=` da testene viste feil oppførsel. Etter code review ble løsningen utvidet med flere tester og repository-metoder. Sluttresultatet ble kontrollert med bygging og 35 av 35 beståtte tester.
 
 På frontend fikk vi hjelp til `apiClient`, `ApiError`, valideringsmeldinger og responsivt design. Da TypeScript og lint fant feil import, feil feltnavn og en utdatert rute, rettet vi dette mot de faktiske DTO-ene og controllerne. Vi kjørte `tsc`, ESLint og build, og sjekket menyen ved 375 piksler. KI-forslag ble dermed enten endret, kontrollert mot koden eller forkastet før de ble tatt i bruk.
 
