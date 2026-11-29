@@ -3,8 +3,8 @@
     --color-surface: #ffffff;
     --color-text: #1f2430;
     --color-muted: #6b7280;
-    --color-primary: #ed7011;
-    --color-primary-hover: #d56d11;
+    --color-primary: #c2410c; /* Dark enough for white text and for orange text on light backgrounds (WCAG AA 4.5:1) */
+    --color-primary-hover: #9a3412;
     --color-primary-bg: #fff2e6;
     --color-danger: #b91c1c;
     --color-danger-bg: #fee2e2;
