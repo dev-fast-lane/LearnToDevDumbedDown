@@ -61,6 +61,12 @@ Verktøy brukt: Claude
 Hva ble spurt: Veiledning til validering og logging i API-et (#39): hvilke DTO-er som manglet norske meldinger eller validering, og hvilke avviste handlinger som ikke ble logget.
 Hva ble brukt: Claude kartla API-et og ga kodeforslag. Jeg byttet til norske meldinger i SaveQuestionDto, SaveAnswerDto, StudyQuestionValidator og QuestionsController, la til validering i ExamAnswerDto, og la inn LogWarning for avviste handlinger i ExamService, JobService, QuestionsController og AuthController. Loggene bruker bare id-er, ikke brukernavn eller e-post. Claude hjalp meg å rette to feil underveis: en løkke i ExamService som ble kuttet av, og to suksesslinjer i QuestionsController som var byttet ut.
 Verifisering: dotnet build ga 0 advarsler og dotnet test 44 av 44. En test fanget at Delete svarte 404 også når spørsmålet fantes, før det ble rettet. Claude sendte 14 avviste forespørsler mot API-et med en midlertidig database og sjekket statuskode (400, 401, 404 eller 409), norsk melding og logglinje for hver.
+
+Dato: 29-11-2026
+Verktøy brukt: Claude
+Hva ble spurt: Kontroll av fargekontrast og språk i React-appen til rapportkapittel 8.
+Hva ble brukt: Claude regnet ut kontrasten for fargene i index.css og fant at hvit tekst på oransje (3,0:1) og oransje på lys oransje (2,8:1) var under WCAG AA. Claude byttet --color-primary til #c2410c og hover til #9a3412, og satte lang="no" i index.html.
+Verifisering: Kontrasten ble regnet ut på nytt: 5,2:1 for hvit på oransje og 4,7:1 for oransje på lys oransje. npm run build gikk uten feil.
 ```
 ### Sebastian
 ```
